@@ -36,7 +36,7 @@
            env:
              SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
              SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-         # ${{ secrets.XXX }} reads from GitHub's encrypted secrets storage
+         #  ${{ secrets.XXX }} reads from GitHub's encrypted secrets storage
          # Go to: Repo → Settings → Secrets and variables → Actions → New secret
          # Add your SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY there
          # These are encrypted at rest and masked in logs
@@ -45,6 +45,9 @@
        runs-on: ubuntu-latest
        # This job runs IN PARALLEL with the test job (not after it)
        # Jobs are parallel by default unless you add "needs: [other-job]"
+       permissions:
+        contents: read
+        pull-requests: read
        steps:
          - uses: actions/checkout@v4
            with:
@@ -76,7 +79,10 @@
          # The tag "linkstash-backend:scan" is just a local name
 
          - name: Build frontend image for scanning
-           run: docker build -t linkstash-frontend:scan ./frontend
+           run: |
+                echo "NEXT_PUBLIC_SUPABASE_URL=https://dummy.supabase.co" >> ./frontend/.env.production
+                echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy-key" >> ./frontend/.env.production
+                docker build -t linkstash-frontend:scan ./frontend
 
          - name: Scan backend image
            uses: aquasecurity/trivy-action@master
