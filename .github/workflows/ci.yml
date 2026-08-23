@@ -81,7 +81,8 @@
          - name: Build frontend image for scanning
            run: |
                 echo "NEXT_PUBLIC_SUPABASE_URL=https://dummy.supabase.co" >> ./frontend/.env.production
-                echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=dummy-key" >> ./frontend/.env.production
+                echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=dummy-key" >> ./frontend/.env.production
+                echo "NEXT_PUBLIC_API_URL=dummy-key" >> ./frontend/.env.production
                 docker build -t linkstash-frontend:scan ./frontend
 
          - name: Scan backend image
