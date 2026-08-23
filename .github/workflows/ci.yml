@@ -1,0 +1,100 @@
+   name: CI Pipeline
+
+   on:
+     push:
+       branches: [main, develop]
+     pull_request:
+       branches: [main]
+   # This workflow runs in two situations:
+   # 1. Someone pushes directly to main or develop
+   # 2. Someone opens a Pull Request targeting main
+   # The goal: NEVER let untested code reach main
+
+   jobs:
+     test:
+       runs-on: ubuntu-latest
+       # GitHub gives us a fresh Ubuntu virtual machine
+       # It has Node.js, Docker, git, and common tools pre-installed
+       steps:
+         - uses: actions/checkout@v4
+         # "actions/checkout" is a pre-built action maintained by GitHub
+         # It clones your repository into the runner's workspace
+         # Without this, the runner has an empty filesystem
+
+         - uses: actions/setup-node@v4
+           with:
+             node-version: 22
+             cache: npm
+             cache-dependency-path: backend/package-lock.json
+         # Installs Node.js 22 and caches npm packages between runs
+         # "cache: npm" means: save downloaded packages so next run is faster
+
+         - run: cd backend && npm ci
+         # "npm ci" = clean install from lock file (see Phase 1 notes)
+
+         - run: cd backend && npm test
+           env:
+             SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+             SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+         # ${{ secrets.XXX }} reads from GitHub's encrypted secrets storage
+         # Go to: Repo → Settings → Secrets and variables → Actions → New secret
+         # Add your SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY there
+         # These are encrypted at rest and masked in logs
+
+     secret-scan:
+       runs-on: ubuntu-latest
+       # This job runs IN PARALLEL with the test job (not after it)
+       # Jobs are parallel by default unless you add "needs: [other-job]"
+       steps:
+         - uses: actions/checkout@v4
+           with:
+             fetch-depth: 0
+           # fetch-depth: 0 means "download the FULL git history"
+           # Default is depth 1 (only latest commit)
+           # gitleaks needs full history to check ALL past commits for secrets
+           # If someone committed a secret 50 commits ago and deleted it,
+           # it's still in git history — gitleaks finds it
+
+         - uses: gitleaks/gitleaks-action@v2
+           env:
+             GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+           # GITHUB_TOKEN is automatically provided by GitHub Actions
+           # You don't need to create this secret — it already exists
+           # gitleaks uses it to post results as PR comments
+
+     container-scan:
+       needs: test
+       # "needs: test" means: only run this job AFTER the test job passes
+       # Why? No point scanning an image if the tests fail
+       runs-on: ubuntu-latest
+       steps:
+         - uses: actions/checkout@v4
+
+         - name: Build backend image for scanning
+           run: docker build -t linkstash-backend:scan ./backend
+         # Build the Docker image but don't push it anywhere
+         # The tag "linkstash-backend:scan" is just a local name
+
+         - name: Build frontend image for scanning
+           run: docker build -t linkstash-frontend:scan ./frontend
+
+         - name: Scan backend image
+           uses: aquasecurity/trivy-action@master
+           with:
+             image-ref: linkstash-backend:scan
+             exit-code: 1
+             # exit-code: 1 means "fail the build if vulnerabilities are found"
+             # Without this, Trivy would report vulnerabilities but let the build pass
+             severity: HIGH,CRITICAL
+             # Only fail on HIGH and CRITICAL vulnerabilities
+             # LOW and MEDIUM are reported but don't block the build
+             format: table
+             # Output as a readable table in the GitHub Actions log
+
+         - name: Scan frontend image
+           uses: aquasecurity/trivy-action@master
+           with:
+             image-ref: linkstash-frontend:scan
+             exit-code: 1
+             severity: HIGH,CRITICAL
+             format: table
