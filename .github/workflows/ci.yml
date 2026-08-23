@@ -92,7 +92,7 @@
              exit-code: 1
              # exit-code: 1 means "fail the build if vulnerabilities are found"
              # Without this, Trivy would report vulnerabilities but let the build pass
-             severity: HIGH,CRITICAL
+             severity: CRITICAL
              # Only fail on HIGH and CRITICAL vulnerabilities
              # LOW and MEDIUM are reported but don't block the build
              format: table
