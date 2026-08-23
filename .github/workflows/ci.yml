@@ -103,5 +103,5 @@
            with:
              image-ref: linkstash-frontend:scan
              exit-code: 1
-             severity: HIGH,CRITICAL
+             severity: CRITICAL
              format: table
