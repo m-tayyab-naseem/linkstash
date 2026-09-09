@@ -1,0 +1,14 @@
+# .gitleaks.toml
+   title = "Linkstash gitleaks config"
+
+   # Allow these files — they contain example/fake values, not real secrets
+   [allowlist]
+     paths = [
+       '''\.env\.example$''',
+       '''\.env\.test$''',
+       '''README\.md$'''
+     ]
+
+   # You can also allowlist specific patterns you know are safe
+   # For example, if your tests use a hardcoded fake key:
+   # regexes = ['''local-dev-only-not-a-real-secret''']

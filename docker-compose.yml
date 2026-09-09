@@ -1,0 +1,18 @@
+services:
+     backend:
+       build: ./backend
+       ports:
+         - "4000:4000"
+       env_file:
+         - ./backend/.env
+       # Backend .env contains: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, PORT
+
+     frontend:
+       build: ./frontend
+       ports:
+         - "3000:3000"
+       env_file:
+         - ./frontend/.env.local
+       depends_on:
+         - backend
+       # Frontend .env contains: NEXT_PUBLIC_API_URL, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
